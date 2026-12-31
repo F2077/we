@@ -1,0 +1,9 @@
+.remember/
+bin/
+*.test
+coverage.out
+.idea/
+.DS_Store
+.claude/*
+!.claude/rules/
+!.claude/skills/
