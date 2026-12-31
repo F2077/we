@@ -9,7 +9,7 @@
 - **Native first** — built on Claude Code's plan mode, native plan card, task list, questions, skills and workflows instead of replacing them.
 - **Partners, not gatekeepers** — the agent keeps moving and asks when a decision belongs to you; human review pauses are collaboration points, not approval checkpoints.
 - **One source of truth** — the `we` CLI owns task state, and every phase advance follows your `/we:next`.
-- **Light by default** — no mandatory final review; status line, task list mirror and permission presets are opt-in.
+- **Light by default** — weight means bulky specs and long ceremony; we keeps the flow to plan, build and review, with details loaded on demand instead of bloating context.
 
 ## Install
 

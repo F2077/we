@@ -6,8 +6,10 @@
     "name": "F2077"
   },
   "repository": "https://github.com/F2077/we.git",
-  "description": "Plan and build workflow for Claude Code.",
+  "description": "Plan-and-build workflow for Claude Code built on native plan mode, plan cards and task lists, with you and your agent as partners.",
   "keywords": [
+    "claude-code",
+    "claude-code-plugin",
     "plan",
     "build",
     "review",
