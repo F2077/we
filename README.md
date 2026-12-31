@@ -57,6 +57,7 @@ The CLI is available as `we` inside a session: run `we status` to see the live t
 - [CHANGELOG.md](./CHANGELOG.md) — release history
 - [CLAUDE.md](./CLAUDE.md) — repository conventions for agents
 - `cli/` — Go source
+- `conformance/` — conformance tests for the plugin
 
 ## Contributing
 

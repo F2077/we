@@ -51,11 +51,16 @@ All notable changes to this project are documented here. The format is based on
 - `we:review` workflow (`plugins/we/workflows/review.js`): dimension-set resolution,
   reviewer sharding, critic round, duplicate/budget handling with explicit `dropped` and
   `gaps` reporting, and bounded agent count.
-- Developer tooling and documentation: `Makefile` targets (`build`, `test`, `vet`,
-  `bench`, `cover`), `.editorconfig` and `.gitattributes`; bilingual README
-  (`README.md` English, `README.zh-CN.md` Chinese) with a repository language fixture
-  (`cli/cmd/we/language_test.go`); repository rules (`.claude/rules/`) and
-  `pr-release` skill; `ARCHITECTURE.md`, `CLAUDE.md` and `CONTRIBUTING.md`.
+- Developer tooling and documentation: module Makefiles (`cli/Makefile`,
+  `conformance/Makefile`) with a thin root `Makefile` delegating `build`, `test`, `vet`,
+  `bench`, `cover`, `validate` and `clean`; `.editorconfig` and `.gitattributes`;
+  bilingual README (`README.md` English, `README.zh-CN.md` Chinese); repository
+  language fixture and conformance tests in the separate `conformance/` Go module
+  (`internal/{repo,harness,plugin,review,docs,language}`: manifests, skills, plugin/CLI
+  prose, review workflow sync, exit codes, changelog, hook shim and end-to-end smoke,
+  with unit tests and benchmarks for the module itself); repository rules
+  (`.claude/rules/`) and `pr-release` skill;
+  `ARCHITECTURE.md`, `CLAUDE.md` and `CONTRIBUTING.md`.
 - Single-source version `cli/internal/version/VERSION` embedded with `//go:embed`,
   validated with `github.com/Masterminds/semver/v3`, overridable at build time and
   matched by `plugins/we/.claude-plugin/plugin.json`.

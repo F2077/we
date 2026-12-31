@@ -1,16 +1,30 @@
-.PHONY: build test vet bench cover
+.DEFAULT_GOAL := build
+
+.PHONY: build test vet bench cover validate clean
 
 build:
-	cd cli && go build -o ../plugins/we/bin/we ./cmd/we
+	$(MAKE) -C cli build BIN=../plugins/we/bin/we
 
 test:
-	cd cli && go test ./...
+	$(MAKE) -C cli test
+	$(MAKE) -C conformance test
 
 vet:
-	cd cli && go vet ./...
+	$(MAKE) -C cli vet
+	$(MAKE) -C conformance vet
 
 bench:
-	cd cli && go test -run '^$$' -bench . -benchmem ./...
+	$(MAKE) -C cli bench
+	$(MAKE) -C conformance bench
 
 cover:
-	cd cli && go test ./... -coverprofile=coverage.out -coverpkg=./... && go tool cover -func=coverage.out | tail -1
+	$(MAKE) -C cli cover
+
+validate:
+	claude plugin validate plugins/we
+	claude plugin validate .
+
+clean:
+	$(MAKE) -C cli clean
+	$(MAKE) -C conformance clean
+	rm -f plugins/we/bin/we plugins/we/bin/we.exe

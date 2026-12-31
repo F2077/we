@@ -57,6 +57,7 @@ CLI 在会话内以 `we` 命令使用：`we status` 查看当前任务，`we --h
 - [CHANGELOG.md](./CHANGELOG.md) — 版本变更记录
 - [CLAUDE.md](./CLAUDE.md) — 面向 agent 的仓库约定
 - `cli/` — Go 源码
+- `conformance/` — 插件符合性测试
 
 ## 贡献
 

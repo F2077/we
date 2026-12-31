@@ -21,8 +21,9 @@
    ```
 
 3. Before committing, self-check against `.claude/rules/pr-preflight.md`: docs drift
-   (`ARCHITECTURE.md`, `CLAUDE.md`, `CONTRIBUTING.md`) and version agreement
-   (`cli/internal/version/VERSION` and `plugins/we/.claude-plugin/plugin.json`).
+   (`ARCHITECTURE.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `README.md`, `README.zh-CN.md`),
+   repository language policy, and version agreement (`cli/internal/version/VERSION` and
+   `plugins/we/.claude-plugin/plugin.json`).
 4. Open a PR and follow the GitHub flow in `.claude/skills/pr-release/SKILL.md`; commit
    messages use a Chinese imperative subject of at most 50 characters.
 
@@ -30,13 +31,20 @@
 
 - Always use `we` naming: state `.we/`, slash commands `/we:*`, error prefix `we:`,
   allow preset group `we`.
+- `cli/` is the self-contained Go module with its own `cli/Makefile` (`make -C cli
+  build|test|vet|bench|cover`); its tests never read files outside `cli/`.
+- Repository-wide conformance tests live in the separate standard-library-only Go module
+  `conformance/` (reusable checks in `conformance/internal/{repo,harness,plugin,review,docs,language}`
+  with their own unit tests and benchmarks, black-box tests at the module root) with its own
+  `conformance/Makefile`; the root `Makefile` only delegates to the module Makefiles and owns
+  repository-level `validate`/`clean`.
 - hooks call hidden `we hook <name>` commands through the single bootstrap shim
   `plugins/we/hooks/dispatch.sh`; logic and the entry rule live in the Go CLI, with no
   extra runtime.
 - Shell snippets stay POSIX / bash 3.2 compatible; Go code uses `filepath` for
   cross-platform paths.
 - Repository language is English, except `README.zh-CN.md` and the explicit exceptions
-  enforced by the language fixture in `cli/cmd/we/language_test.go`. Commit messages,
-  issue titles/bodies/completion notes and PR descriptions are Chinese per
+  enforced by the language conformance test (`conformance/internal/language`). Commit
+  messages, issue titles/bodies/completion notes and PR descriptions are Chinese per
   `.claude/rules/github-issue.md` and `.claude/skills/pr-release/SKILL.md`.
 - See `CLAUDE.md` and `ARCHITECTURE.md` for details.

@@ -1,8 +1,8 @@
 # Stack work to amortize preflight
 
-`pr-preflight.md` is expensive: the four concurrent checks, the skill-context trim,
-the docs-drift sweep, the bump-and-stamp, the workflow-script check, and up to five
-plugin-dev reviewer rounds.
+`pr-preflight.md` is expensive: the build/test/vet/validate checks, the conformance
+suite, the docs-drift sweep, the bump-and-stamp, the workflow-script check, and up to
+five plugin-dev reviewer rounds.
 A task split into several pull requests pays that cost once per request.
 
 Prefer one pull request with stacked work over several requests for one task:

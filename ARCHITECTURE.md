@@ -25,6 +25,8 @@ Go CLI. Review runs inside build as step kinds rather than a separate phase.
 | Statusline | `cli/internal/statusline` | Wrapper generation, marker identity, render, install/uninstall |
 | Integrations | `cli/internal/integrations` | Task-list env toggle and permission allow presets (`we`, go, rust, node, python, git) |
 | Infrastructure | `cli/internal/{config,git,render,errs,fsx,jsonx,version}` | Settings/Claude settings helpers, git runner interface, output bounds/JSON, exit errors, filesystem/JSON utils, embedded version |
+| Conformance tests | `conformance/` | Standard-library Go module for plugin conformance: `internal/{repo,harness,plugin,review,docs,language}` plus black-box tests covering language policy, manifests, skill frontmatter/budgets, CLI/plugin prose wiring, review skill/workflow sync, exit-code docs, changelog format, hook shim, end-to-end smoke |
+| Build orchestration | `Makefile`, `cli/Makefile`, `conformance/Makefile` | Module Makefiles own build/test/vet/bench/cover; the root Makefile only delegates and owns `validate`/`clean` |
 
 ## State and files
 
@@ -65,3 +67,6 @@ Go CLI. Review runs inside build as step kinds rather than a separate phase.
   directly and set their exit code without the normal error envelope.
 - The version is single-sourced from `cli/internal/version/VERSION`; `plugin.json` must
   agree.
+- `cli/` is a self-contained Go module whose tests read only files inside `cli/`;
+  cross-module repository contracts live in the separate `conformance/` module, and module
+  Makefiles are self-contained with the root Makefile delegating to them.

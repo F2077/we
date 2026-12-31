@@ -6,19 +6,22 @@ subproject. The plugin lives in `plugins/we/`; `cli/` is a separate Go module
 
 ## Commands
 
-- `make build` - builds `plugins/we/bin/we` (the binary hooks and the plugin launcher use)
-- `make test` - `go test ./...` in `cli/`
-- `make vet` - `go vet ./...` in `cli/`
-- `make bench` - all Go benchmarks
-- `make cover` - cross-package coverage summary
-- `claude plugin validate plugins/we` and `claude plugin validate .` - manifest checks
+- `make build` - builds `plugins/we/bin/we` (delegates to `cli/Makefile`; the binary hooks and the plugin launcher use)
+- `make test` - runs `go test ./...` in both `cli/` and `conformance/`
+- `make vet` - runs `go vet ./...` in both `cli/` and `conformance/`
+- `make bench` - all Go benchmarks (delegates to `cli/` and `conformance/`)
+- `make cover` - cross-package coverage summary (delegates to `cli/`)
+- `make validate` - `claude plugin validate plugins/we` and `claude plugin validate .`
+- `make -C cli test` / `make -C conformance test` - run one module's tests standalone; each module Makefile is self-contained
 
 ## Layout
 
-- `cli/` - Go CLI subproject: `cmd/we`, `internal/{app,cli,hook,task,build,review,statusline,integrations,config,git,render,errs,fsx,jsonx,version}`
+- `cli/` - self-contained Go CLI module (`cli/Makefile`, `cmd/we`, `internal/{app,cli,hook,task,build,review,statusline,integrations,config,git,render,errs,fsx,jsonx,version}`); its tests never read files outside `cli/`
+- `conformance/` - conformance test tool for the plugin (separate Go module `github.com/F2077/we/conformance`, standard library only, `conformance/Makefile`; `internal/{repo,harness,plugin,review,docs,language}` with their own unit tests and benchmarks): language policy, manifests, skills, CLI/plugin prose, review workflow, exit codes, changelog, hook shim, smoke
 - `plugins/we/` - plugin components: `.claude-plugin/plugin.json`, `commands/`, `hooks/`, `skills/`, `workflows/review.js`
 - `.claude-plugin/marketplace.json` - marketplace manifest pointing at `./plugins/we`
 - `.claude/{rules,skills}` - repository development rules and the `pr-release` skill
+- root `Makefile` - orchestration only (delegates to `cli/` and `conformance/`; owns `validate`/`clean`)
 
 ## Invariants
 
@@ -47,6 +50,8 @@ subproject. The plugin lives in `plugins/we/`; `cli/` is a separate Go module
 - Shell code in hooks/wrappers stays POSIX and bash 3.2 compatible; Windows runs under
   Git Bash. Go code uses the standard library path helpers and `filepath.ToSlash` for
   paths crossing into JSON or shell text.
+- Repository text is English except `README.zh-CN.md` and explicit test fixtures,
+  enforced by the language conformance test (`conformance/internal/language`).
 - Plugin dev rules live in `.claude/rules/` (`pr-preflight.md`, `github-issue.md`,
   `cross-platform.md`, `plugin-isolation.md`, `stacked-branches.md`); shipping follows
   `.claude/skills/pr-release/SKILL.md`.
