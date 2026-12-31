@@ -7,7 +7,7 @@ Go CLI. Review runs inside build as step kinds rather than a separate phase.
 
 | Component | Path | Owns |
 | --- | --- | --- |
-| Marketplace manifest | `.claude-plugin/marketplace.json` | Marketplace entry pointing at the plugin released on the `dist` branch (GitHub source `F2077/we`, ref `dist`) |
+| Marketplace manifest | `.claude-plugin/marketplace.json` | Marketplace entry pointing at the plugin released on the `dist` branch (HTTPS git URL source `https://github.com/F2077/we.git`, ref `dist`) |
 | Plugin manifest | `plugins/we/.claude-plugin/plugin.json` | Plugin identity, version (matches `cli/internal/version/VERSION`), repository |
 | Plugin launcher | `plugins/we/bin/we` | Tracked POSIX launcher resolving `bin/we-<os>-<arch>[.exe]` from `uname` for linux, darwin and windows on amd64 and arm64 |
 | Slash commands | `plugins/we/commands/*.md` | User signals `/we:do`, `/we:next`, `/we:prev`, `/we:drop` |
