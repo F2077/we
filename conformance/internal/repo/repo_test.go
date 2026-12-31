@@ -34,8 +34,6 @@ func TestRootAndFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.Chdir(previous) })
-
 	root := t.TempDir()
 	writeFiles(t, root, map[string]string{
 		".claude-plugin/marketplace.json": "{}",
@@ -50,6 +48,7 @@ func TestRootAndFiles(t *testing.T) {
 	if err := os.Chdir(nested); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = os.Chdir(previous) })
 	got, err := Root()
 	if err != nil {
 		t.Fatal(err)
@@ -72,10 +71,11 @@ func TestRootNotFound(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.Chdir(previous) })
-	if err := os.Chdir(t.TempDir()); err != nil {
+	dir := t.TempDir()
+	if err := os.Chdir(dir); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = os.Chdir(previous) })
 	if _, err := Root(); err == nil || !strings.Contains(err.Error(), "repository root not found") {
 		t.Fatalf("Root error = %v", err)
 	}
