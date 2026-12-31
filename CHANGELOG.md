@@ -58,8 +58,9 @@ All notable changes to this project are documented here. The format is based on
   language fixture and conformance tests in the separate `conformance/` Go module
   (`internal/{repo,harness,plugin,review,docs,language}`: manifests, skills, plugin/CLI
   prose, review workflow sync, exit codes, changelog, hook shim and end-to-end smoke,
-  with unit tests and benchmarks for the module itself); repository rules
-  (`.claude/rules/`) and `pr-release` skill;
+  with unit tests and benchmarks for the module itself); MIT license, code of conduct,
+  security policy, issue/PR templates, CODEOWNERS, Dependabot and a GitHub Actions CI
+  workflow; repository rules (`.claude/rules/`) and `pr-release` skill;
   `ARCHITECTURE.md`, `CLAUDE.md` and `CONTRIBUTING.md`.
 - Single-source version `cli/internal/version/VERSION` embedded with `//go:embed`,
   validated with `github.com/Masterminds/semver/v3`, overridable at build time and

@@ -2,22 +2,18 @@
 
 [English](./README.md) | **简体中文**
 
-`we` 是一个面向 Claude Code 的插件，用单个 Go CLI 把一项任务从计划推进到构建完成。你掌控方向并做决定，Claude 负责提议和执行。原生 plan 模式卡片是唯一审批入口，每次阶段推进都等待你的 `/we:next`，任务状态只由 CLI 写入。
+`we` 在 Claude Code 里陪你把一项任务从计划推进到构建完成。人与 Agent 是合作伙伴：Agent 负责制定计划并推进实现，你负责把握方向并做决定，评审是共同的质量工作，而不是最后的审批关卡。
 
-## 核心能力
+## 为什么用 we
 
-- **计划 → 构建流程**：编号步骤带类型 `●` 构建、`↺` 修复、`◇` 用户评审、`◆` 代理评审；没有强制终审。
-- **按需评审**：只读评审维度（正确性、边界、可证明性、结构、文档、简洁性）、维度集，以及可选的 `we:review` 工作流（含独立 critic 复核）。
-- **确定性 CLI**：稳定退出码、`--json` 输出、状态变更附带 `next:` 下一步提示、有界文本输出。
-- **可选集成**：状态栏、任务列表镜像、权限允许规则预设。
-
-## 环境要求
-
-- 支持插件的 Claude Code
-- Go 1.23+ 与 `make`（用于构建 CLI）
-- git
+- **原生优先** —— 基于 Claude Code 自带的 plan 模式、原生计划卡片、任务列表、提问、skills 与 workflows 构建，而不是另起炉灶。
+- **合作伙伴而非把关者** —— Agent 持续推进，遇到该由你决定的地方再问你；人工评审是协作停顿，不是审批检查点。
+- **单一事实来源** —— `we` CLI 独占任务状态，每次阶段推进都等待你的 `/we:next`。
+- **默认轻量** —— 没有强制终审；状态栏、任务列表镜像和权限预设都是可选项。
 
 ## 安装
+
+需要启用插件的 Claude Code、Go 1.23+、`make` 与 git。
 
 ```sh
 git clone https://github.com/F2077/we.git
@@ -27,13 +23,7 @@ claude plugin marketplace add .
 claude plugin install we@we
 ```
 
-或仅在当前会话加载插件：
-
-```sh
-claude --plugin-dir ./plugins/we
-```
-
-插件运行 `plugins/we/bin/we`；该二进制不入库，检出代码后和拉取更新后都需要执行 `make build`。
+或仅在当前会话加载：`claude --plugin-dir ./plugins/we`。插件运行 `plugins/we/bin/we`，拉取更新后重新执行 `make build`。
 
 ## 快速开始
 
@@ -43,22 +33,16 @@ claude --plugin-dir ./plugins/we
 /we:do 给报告命令增加 CSV 导出
 ```
 
-1. 在原生计划卡片上审批或修改计划。
-2. 如被询问，确认评审节奏与安排，然后运行 `/we:next` 进入构建。
-3. `/we:next` 继续或关闭步骤；`/we:prev` 撤销上一次用户评审关闭；`/we:drop` 放弃任务；`/we:help` 说明流程。
-4. 运行 `/we:setup` 安装可选的状态栏、任务列表镜像或允许规则。
-
-CLI 在会话内以 `we` 命令使用：`we status` 查看当前任务，`we --help` 列出全部命令。任务状态位于 `.we/task.json`，归档位于 `.we/archives/`，项目设置位于 `.claude/we.local.md`。
+在原生计划卡片上审批或修改计划，如被询问则确认评审安排，然后用 `/we:next` 进入构建并推进。`/we:prev` 撤销上一次误关闭的评审，`/we:drop` 放弃任务，`/we:help` 说明流程，`/we:setup` 安装可选扩展。
 
 ## 文档
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — 组件、状态与不变量
 - [CONTRIBUTING.md](./CONTRIBUTING.md) — 开发与发布流程
 - [CHANGELOG.md](./CHANGELOG.md) — 版本变更记录
-- [CLAUDE.md](./CLAUDE.md) — 面向 agent 的仓库约定
-- `cli/` — Go 源码
-- `conformance/` — 插件符合性测试
+- [SECURITY.md](./SECURITY.md) · [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
+- `cli/` — Go CLI 源码 · `conformance/` — 插件符合性测试
 
-## 贡献
+## 许可证
 
-欢迎提交 issue 与 pull request，流程见 [CONTRIBUTING.md](./CONTRIBUTING.md)。改动需兼容 macOS、Linux 与 Windows（Git Bash）。
+MIT — 见 [LICENSE](./LICENSE)。

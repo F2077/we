@@ -2,22 +2,18 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-`we` is a Claude Code plugin for taking one task from plan to build to wrap-up, backed by a single Go CLI. You steer and decide; Claude proposes and executes. Native plan-mode approval is the only approval surface, every phase advance waits for your `/we:next`, and the CLI is the single writer of task state.
+`we` runs one task from plan to build to wrap-up inside Claude Code. You and your agent are partners: the agent plans and does the work, you set the direction and make the decisions, and review is shared quality work, not a final gate.
 
-## What it gives you
+## Why we
 
-- **Plan → build workflow**: numbered steps with kinds `●` build, `↺` fix, `◇` user review and `◆` agent review; no mandatory final review.
-- **Review on demand**: read-only review dimensions (correctness, boundaries, proof, structure, docs, conciseness), dimension sets, and an optional `we:review` workflow with independent critics.
-- **Deterministic CLI**: stable exit codes, `--json` output, a `next:` obligation on transitions, and bounded text output.
-- **Optional setup**: status line, task-list mirror, and permission allow-rule presets.
-
-## Requirements
-
-- Claude Code with plugin support
-- Go 1.23+ and `make` (to build the CLI)
-- git
+- **Native first** — built on Claude Code's plan mode, native plan card, task list, questions, skills and workflows instead of replacing them.
+- **Partners, not gatekeepers** — the agent keeps moving and asks when a decision belongs to you; human review pauses are collaboration points, not approval checkpoints.
+- **One source of truth** — the `we` CLI owns task state, and every phase advance follows your `/we:next`.
+- **Light by default** — no mandatory final review; status line, task list mirror and permission presets are opt-in.
 
 ## Install
+
+Requires Claude Code (plugins enabled), Go 1.23+, `make`, and git.
 
 ```sh
 git clone https://github.com/F2077/we.git
@@ -27,13 +23,7 @@ claude plugin marketplace add .
 claude plugin install we@we
 ```
 
-Or load the plugin for the current session only:
-
-```sh
-claude --plugin-dir ./plugins/we
-```
-
-The plugin runs `plugins/we/bin/we`; the binary is not committed, so run `make build` after checkout and after pulling changes.
+Or load it for one session: `claude --plugin-dir ./plugins/we`. The plugin runs `plugins/we/bin/we`; rebuild with `make build` after pulling changes.
 
 ## Quick start
 
@@ -43,22 +33,16 @@ In any git repository with the plugin enabled:
 /we:do add CSV export to the report command
 ```
 
-1. Approve or revise the plan on the native plan card.
-2. Confirm the review cadence and schedule if asked, then run `/we:next` to enter build.
-3. `/we:next` continues or closes steps; `/we:prev` reopens the last user-review close; `/we:drop` abandons the task; `/we:help` explains the flow.
-4. Run `/we:setup` to install the optional status line, task list mirror, or allow rules.
-
-The CLI is available as `we` inside a session: run `we status` to see the live task and `we --help` for all commands. Task state lives in `.we/task.json`, archives in `.we/archives/`, and project settings in `.claude/we.local.md`.
+Approve or revise the plan on the native plan card, settle the review schedule if asked, then use `/we:next` to build and advance. `/we:prev` undoes a mistaken review close, `/we:drop` abandons the task, `/we:help` explains the flow, and `/we:setup` installs optional extras.
 
 ## Docs
 
-- [ARCHITECTURE.md](./ARCHITECTURE.md) — components, state and invariants
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — components, state, invariants
 - [CONTRIBUTING.md](./CONTRIBUTING.md) — development and release workflow
 - [CHANGELOG.md](./CHANGELOG.md) — release history
-- [CLAUDE.md](./CLAUDE.md) — repository conventions for agents
-- `cli/` — Go source
-- `conformance/` — conformance tests for the plugin
+- [SECURITY.md](./SECURITY.md) · [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
+- `cli/` — Go CLI source · `conformance/` — conformance tests for the plugin
 
-## Contributing
+## License
 
-Issues and pull requests are welcome; see [CONTRIBUTING.md](./CONTRIBUTING.md). Changes must work on macOS, Linux and Windows (Git Bash).
+MIT — see [LICENSE](./LICENSE).

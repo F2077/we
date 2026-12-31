@@ -20,6 +20,7 @@ subproject. The plugin lives in `plugins/we/`; `cli/` is a separate Go module
 - `conformance/` - conformance test tool for the plugin (separate Go module `github.com/F2077/we/conformance`, standard library only, `conformance/Makefile`; `internal/{repo,harness,plugin,review,docs,language}` with their own unit tests and benchmarks): language policy, manifests, skills, CLI/plugin prose, review workflow, exit codes, changelog, hook shim, smoke
 - `plugins/we/` - plugin components: `.claude-plugin/plugin.json`, `commands/`, `hooks/`, `skills/`, `workflows/review.js`
 - `.claude-plugin/marketplace.json` - marketplace manifest pointing at `./plugins/we`
+- `.github/` - community files (issue/PR templates, CODEOWNERS, Dependabot) and the CI workflow (build/test/vet on Linux, macOS, Windows)
 - `.claude/{rules,skills}` - repository development rules and the `pr-release` skill
 - root `Makefile` - orchestration only (delegates to `cli/` and `conformance/`; owns `validate`/`clean`)
 
