@@ -60,10 +60,10 @@ Run these from the repository root:
 
 The root `Makefile` only delegates; use `make -C cli test` or `make -C conformance test`
 to run one module alone while debugging. A green tree comes before the audit, so a
-contract or layout failure is fixed here instead of costing a reviewer round. When a CI
-workflow exists it repeats these checks on the pull request; required checks configured
-by branch protection or rulesets must pass before merge. If no CI workflow is configured
-yet, the local run above is the gate.
+contract or layout failure is fixed here instead of costing a reviewer round. CI repeats
+the build, test and vet checks on the pull request; `make validate` runs locally because
+CI does not install the Claude CLI. Required checks configured by branch protection or
+rulesets must pass before merge.
 
 ## 4. Check the workflow scripts
 

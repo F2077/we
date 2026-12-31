@@ -26,7 +26,7 @@ Go CLI. Review runs inside build as step kinds rather than a separate phase.
 | Integrations | `cli/internal/integrations` | Task-list env toggle and permission allow presets (`we`, go, rust, node, python, git) |
 | Infrastructure | `cli/internal/{config,git,render,errs,fsx,jsonx,version}` | Settings/Claude settings helpers, git runner interface, output bounds/JSON, exit errors, filesystem/JSON utils, embedded version |
 | Conformance tests | `conformance/` | Standard-library Go module for plugin conformance: `internal/{repo,harness,plugin,review,docs,language}` plus black-box tests covering language policy, manifests, skill frontmatter/budgets, CLI/plugin prose wiring, review skill/workflow sync, exit-code docs, changelog format, hook shim, end-to-end smoke |
-| Build orchestration | `Makefile`, `cli/Makefile`, `conformance/Makefile` | Module Makefiles own build/test/vet/bench/cover; the root Makefile only delegates and owns `validate`/`clean` |
+| Build tooling | `Makefile`, `cli/Makefile`, `conformance/Makefile` | Module Makefiles own build/test/vet/bench/cover; the root Makefile only delegates and owns `validate`/`clean` |
 
 ## State and files
 
@@ -52,8 +52,9 @@ Go CLI. Review runs inside build as step kinds rather than a separate phase.
   `ExitPlanMode` (silent until approved/dropped allow); `next-prompt` refuses `/we:next`
   before approval (fail-closed on unreadable state), then binds the session and starts
   activity; `approval-guard` denies agent-run `we approve`; `activity` records active-time
-  boundaries; `session-start` writes the status-line marker and injects the embedded entry
-  rule plus the state summary only for a session bound to or unbound on a live task.
+  boundaries; `session-start` writes the status-line marker on every start and injects the
+  embedded entry rule plus the state summary only for a session bound to or unbound on a
+  live task.
 - **Shipping**: `.claude/skills/pr-release` opens/watches/merges GitHub pull requests and
   tags releases; preflight is `.claude/rules/pr-preflight.md`; task issues follow
   `.claude/rules/github-issue.md`.

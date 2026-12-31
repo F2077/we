@@ -1,9 +1,14 @@
 .DEFAULT_GOAL := build
 
+EXE :=
+ifeq ($(OS),Windows_NT)
+EXE := .exe
+endif
+
 .PHONY: build test vet bench cover validate clean
 
 build:
-	$(MAKE) -C cli build BIN=../plugins/we/bin/we
+	$(MAKE) -C cli build BIN=../plugins/we/bin/we$(EXE)
 
 test:
 	$(MAKE) -C cli test

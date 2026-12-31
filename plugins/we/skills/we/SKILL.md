@@ -33,7 +33,7 @@ When a CLI command refuses, read `references/cli.md` for its exit code and remed
 
 ## /we:next transitions
 
-The user's command is the signal; a UserPromptExpansion hook gates the command and, when it passes, binds the task and records activity. In the plan phase it refuses `/we:next` until the native plan card records approval, so nothing binds or starts activity before approval. Route on the current phase:
+The user's command is the signal; a UserPromptExpansion hook gates the command and, when it passes, binds (or rebinds) the task and starts activity. In the plan phase it refuses `/we:next` until the native plan card records approval, so a refused `/we:next` neither binds the session nor starts activity; `init` binds the creating session when present and starts the activity clock. Route on the current phase:
 
 | Current phase | /we:next does |
 | --- | --- |

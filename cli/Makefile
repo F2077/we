@@ -1,5 +1,9 @@
 GO ?= go
-BIN ?= bin/we
+EXE :=
+ifeq ($(OS),Windows_NT)
+EXE := .exe
+endif
+BIN ?= bin/we$(EXE)
 
 .DEFAULT_GOAL := build
 

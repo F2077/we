@@ -6,7 +6,7 @@ subproject. The plugin lives in `plugins/we/`; `cli/` is a separate Go module
 
 ## Commands
 
-- `make build` - builds `plugins/we/bin/we` (delegates to `cli/Makefile`; the binary hooks and the plugin launcher use)
+- `make build` - builds `plugins/we/bin/we(.exe)` (delegates to `cli/Makefile`; the binary hooks and the plugin launcher use)
 - `make test` - runs `go test ./...` in both `cli/` and `conformance/`
 - `make vet` - runs `go vet ./...` in both `cli/` and `conformance/`
 - `make bench` - all Go benchmarks (delegates to `cli/` and `conformance/`)
