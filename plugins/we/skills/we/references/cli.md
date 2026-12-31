@@ -1,0 +1,53 @@
+# CLI reference
+
+The we CLI is the only writer of the task state and the source of truth for where the task is. Read it when a command refuses, before retrying. The agent runs these verbs; the user reaches them through /we:do, /we:next, /we:prev, /we:drop, /we:setup and /we:help.
+
+## Verbs
+
+- `we init --title <english> [--intent <text> | --intent-file <path>] [--here]` (or bare title words): create the task state, phase plan. The title is a short English summary; the intent keeps the user's original text verbatim. Pass complex intent through `--intent-file` to bypass shell quoting. In the main checkout with the worktree setting ask or always, init refuses until the worktree question is settled; `--here` records the user's choice to stay. init binds the task to the current session (`session_id`); a bound task stays silent in other sessions until `/we:next` there reclaims it once the plan is approved (in build, or after card approval; before approval the hook refuses it), and native-card approval binds an unbound task.
+- `we status [--json|--summary]`: the live task, or none. `--summary` prints `task= phase= cursor= steps= kind= approved=`, or `task=- phase=- status=none` when no task is live; `kind` is the current step's kind (`build`, `fix`, `user-review`, `agent-review`) or `-` when none. The human table also shows the current step's stable label.
+- `we approve plan`: record the user's plan approval. Normally only the PostToolUse hook on the native plan card calls this; when card approval could not be recorded, the hook tells the user to run it through the plugin's `bin/we` launcher. A tool gate denies the agent running it, and the agent never infers approval.
+- `we plan-file <path>`: record the plan file path. The hooks record it themselves; this verb is for manual repair.
+- `we activity <start|stop|pause|resume> [--session <id>]`: record an active-time boundary for the live task; the hooks call it on UserPromptSubmit, Stop, UserPromptExpansion and the AskUserQuestion/ExitPlanMode waits. `--session` must match the bound task's session (an unbound task accepts any); no task or another session is a no-op (empty text output, `{"task": null}` under `--json`). The text and JSON result carry `active_seconds` after the event; it is a record verb with no `next`.
+- `we build start --branch <b> --steps <n> [--step-kinds <kinds>]`: enter build; `<n>` is the final step count and `<kinds>` is a comma-separated kind per step in plan order: `build`, `fix`, `user-review` or `agent-review` (omitted or empty means every step is `build`; the count must equal `--steps`). The recorded state holds the step records (`label`, `kind`, `base_head`, `base_reviewed_head`, `closed_head`, `closed_action`), `cursor` and `reviewed_head`. Initial labels are `1..n`; steps inserted later get stable child labels `parent.1`, `parent.2`, ...
+- `we build advance [--insert <kinds>]`: close the current step and move the cursor; refuses once every step is closed. Closing an `agent-review` step records `reviewed_head` at HEAD and refuses a dirty tree (commit or clean the uncommitted changes in a build or fix step first; the review step is read-only); other kinds only advance the cursor. `--insert <kinds>` accepts `fix` and `user-review` in any order (for example `fix`, `fix,user-review`, `fix,fix,...,user-review`, `fix,user-review,fix,user-review,...`), is allowed only on a review step (`user-review`/`agent-review`), inserts those child steps immediately after the closed step and moves the cursor into the first one. The result names each inserted label and kind.
+- `we build prev`: go back over the last closed step while its closing commit is still HEAD. It currently supports only a `user-review` step closed by `build advance` (a mistaken /we:next). It refuses a dirty tree, a moved HEAD, another branch, a missing or non-git repository, and a closing commit already contained in a remote-tracking branch; refusals carry the reason. On success the CLI resets HEAD to the step's `base_head` (`--mixed`, restoring the work as uncommitted and re-staging added files), moves the cursor back to that step, restores `reviewed_head` and clears its closing record. Future rollback kinds are registered handlers, so unsupported combinations refuse rather than guess.
+- `we review result <file>`: extract the review workflow's payload from its output envelope, validate the shape and number the findings F1..Fn (confirmed, unresolved, rejected, dropped, in list order); `<file>` may be `-` to read the envelope from stdin; the text output is a concise summary, `--json` emits the full payload. `--compact` requires `--json` and projects each finding to its table fields with a claim excerpt capped at 200 characters, overflow marked; `--bucket <name>` narrows either mode to one bucket (a JSON view keeps the full-round `counts`, so `next` still reflects the whole round); `--out <path>` writes the JSON payload to a UTF-8 file. The snapshot is recorded when `build advance` closes an agent review step; no separate review verb writes state.
+- `we done`: finish and clear the live state. It refuses outside the build phase and while any step remains open; there is no review-coverage gate, so commits after an agent review step do not block it. It returns `active_seconds` (the task's accumulated active working time) in JSON and prints `active_seconds: <n>` in text; the archive summary's closure records it. `drop` stays ungated.
+- `we drop --reason <reason>`: abandon the task; archives it with the reason and clears the live state. It also returns `active_seconds` and prints it in text. In the plan phase it leaves a one-shot plan-exit allow bound to the current session and the dropped task's plan file, so the ExitPlanMode that follows leaves plan mode without the native card when the session id is available.
+- `we settings [--json]`: the resolved project settings (lessons, simplify_agent, worktree).
+- `we statusline [--install|--uninstall|--status] [--user]`: install, restore, query or render the status line. `--status` reads configured, not configured or shadowed: shadowed means a foreign command at a higher-precedence settings level outranks the we wrapper, and a project install takes the top precedence, keeping the foreign line through the wrapper. With `--json`, `--status` also reports the plugin-root marker's identity (`marker` present/absent/unknown, `resolved_root`, `active_root`, `stale`): a stale marker names a former plugin root, and `--install` refreshes it; text output prints a stale line when the marker is stale. The session-start hook writes the marker on every start, and `init` writes it for a task created mid-session. Rendering honors the status line payload's `session_id`: a task bound to another session renders `we | idle`.
+- `we tasklist [--install] [--user]`: enable the harness task tools in settings; a bare invocation queries whether they are on.
+- `we allow [--status] [--install --groups <names> | --install --all] [--user]`: permission allow-rule presets (we, go, rust, node, python, git) detected from the project's marker files. A bare invocation or `--status` lists each detected group's rules and whether they are present; setup queries with `--status`, the explicit read-only form. Install merges the missing ones into the allow list (project: settings.local.json; --user: the user settings), keeping every existing rule. The user's consent comes first: /we:setup names the rules in an AskUserQuestion.
+
+A mistyped verb or flag gets a did-you-mean suggestion on the prose usage error (the exit code stays 2); the `--json` envelope carries a generic usage message instead. `we --version` prints the CLI version, so an agent can check it matches the plugin.
+
+The `we` name exists only on the session's PATH. In a terminal outside the session, run the plugin's launcher by absolute path, `<plugin>/bin/we`; it resolves the plugin root itself and acts on the current directory.
+
+## Exit codes
+
+The exit code belongs to the error, not the entry path: the same failure refuses with the same code from a command or a hook.
+
+- `0` success.
+- `1` a blocker the agent must fix, or a refused mutation.
+- `2` a usage or environment error.
+- `3` no task state fits the checkout; the user starts a task with /we:do. Relay the hint, or invoke /we:do on the user's explicit request.
+- `4` the task state carries an unknown schema; remove it and init again, we does not migrate state.
+
+A refusal renders `we: <message>` on stderr plus a `hint: <remedy>` line when a remedy exists.
+
+A command the harness itself refuses (a worktree-isolation guard, the permission classifier) is never rerun through another tool or execution path; hand the exact command line to the user and stop.
+
+## Settings
+
+`.claude/we.local.md` holds one `key: value` per line. Resolution is environment, then the project setting, then the default:
+
+- `lessons` (on/off, default on; env WE_LESSONS): whether the wrap-up writes durable lessons.
+- `simplify_agent` (auto/on/off, default auto; env WE_SIMPLIFY_AGENT): whether the structure review dimension borrows the code-simplifier agent.
+- `worktree` (ask/always/never, default ask; env WE_WORKTREE): whether /we:do asks about a per-task git worktree or follows a fixed preference. init enforces it: ask and always refuse in the main checkout without `--here`.
+
+## Output
+
+Command text is bounded at 200 lines and 16 KiB; a truncated run says how much was cut and to rerun with `--full`. JSON output is never truncated.
+
+`--json` works on every verb (before or after the subcommand): a task-state mutation emits the resulting state in the same shape as `status --json`; the install forms of `statusline`, `tasklist` and `allow` emit `{"exit_code": 0}` and their query forms emit the queried data; `done` emits `{"task": null, "archived": "<path>", "active_seconds": <n>}` and `drop` adds a `"reason"` key; `status` emits the state or `{"task": null}`; `settings` emits the resolved settings; `review result` emits the numbered payload. Every transition verb (`init`, `build start`/`advance`/`prev`, `review result`, `done`, `drop`) adds a `next` key to its JSON payload and a leading `next: <obligation>` line to its text (it survives output truncation): the immediate obligation the transition creates, computed from the resulting state; query and record verbs carry none. A refusal under `--json` emits `{"error": {"exit_code", name, message, remedy}}` on stdout instead of prose on stderr, so an agent parses one shape for success and failure alike.
