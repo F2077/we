@@ -13,17 +13,18 @@
 
 ## Install
 
-Requires Claude Code (plugins enabled), Go 1.23+, `make`, and git.
+Requires Claude Code with plugins enabled.
 
-```sh
-git clone https://github.com/F2077/we.git
-cd we
-make build
-claude plugin marketplace add .
-claude plugin install we@we
+```text
+/plugin marketplace add F2077/we
+/plugin install we@we
 ```
 
-Or load it for one session: `claude --plugin-dir ./plugins/we`. The plugin runs `plugins/we/bin/we`; rebuild with `make build` after pulling changes.
+The CLI equivalents are `claude plugin marketplace add F2077/we` and
+`claude plugin install we@we`. The marketplace fetches the released plugin with binaries
+for Linux, macOS and Windows on x86_64 and ARM64.
+
+For local development from a clone, see [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Quick start
 

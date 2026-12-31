@@ -25,8 +25,8 @@ func TestResolvePrecedence(t *testing.T) {
 		build string
 		want  string
 	}{
-		{"embedded fallback", "", "", "0.1.0\n"},
-		{"build info devel ignored", "", "(devel)", "0.1.0\n"},
+		{"embedded fallback", "", "", embedded},
+		{"build info devel ignored", "", "(devel)", embedded},
 		{"build info wins over embedded", "", "v1.2.3", "v1.2.3"},
 		{"override wins over build info", "v2.0.0-rc.1+build", "v1.2.3", "v2.0.0-rc.1+build"},
 		{"override wins over embedded", "3.0.0", "", "3.0.0"},

@@ -6,23 +6,27 @@ subproject. The plugin lives in `plugins/we/`; `cli/` is a separate Go module
 
 ## Commands
 
-- `make build` - builds `plugins/we/bin/we(.exe)` (delegates to `cli/Makefile`; the binary hooks and the plugin launcher use)
+- `make build` - builds the host binary as `plugins/we/bin/we-<os>-<arch>[.exe]` (delegates to `cli/Makefile`; the tracked `plugins/we/bin/we` launcher runs it)
 - `make test` - runs `go test ./...` in both `cli/` and `conformance/`
 - `make vet` - runs `go vet ./...` in both `cli/` and `conformance/`
 - `make bench` - all Go benchmarks (delegates to `cli/` and `conformance/`)
 - `make cover` - cross-package coverage summary (delegates to `cli/`)
 - `make validate` - `claude plugin validate plugins/we` and `claude plugin validate .`
+- `make dist` - stages `dist/we-plugin/` with the plugin files, launcher and cross-compiled binaries for linux/darwin/windows × amd64/arm64 (`PLATFORMS` overrides)
+- `make install` - packages the host build into a local `we-local` marketplace under `dist/local` and installs it (`SCOPE=user|project|local`)
+- `make clean` - removes `we-*` dev binaries, `dist/` and module build outputs; keeps the launcher
 - `make -C cli test` / `make -C conformance test` - run one module's tests standalone; each module Makefile is self-contained
 
 ## Layout
 
 - `cli/` - self-contained Go CLI module (`cli/Makefile`, `cmd/we`, `internal/{app,cli,hook,task,build,review,statusline,integrations,config,git,render,errs,fsx,jsonx,version}`); its tests never read files outside `cli/`
 - `conformance/` - conformance test tool for the plugin (separate Go module `github.com/F2077/we/conformance`, standard library only, `conformance/Makefile`; `internal/{repo,harness,plugin,review,docs,language}` with their own unit tests and benchmarks): language policy, manifests, skills, CLI/plugin prose, review workflow, exit codes, changelog, hook shim, smoke
-- `plugins/we/` - plugin components: `.claude-plugin/plugin.json`, `commands/`, `hooks/`, `skills/`, `workflows/review.js`
-- `.claude-plugin/marketplace.json` - marketplace manifest pointing at `./plugins/we`
-- `.github/` - community files (issue/PR templates, CODEOWNERS, Dependabot) and the CI workflow (build/test/vet on Linux, macOS, Windows)
+- `plugins/we/` - plugin components: `.claude-plugin/plugin.json`, `commands/`, `hooks/`, `skills/`, `workflows/review.js`, `bin/we` (tracked launcher; `bin/we-*` binaries are ignored)
+- `.claude-plugin/marketplace.json` - marketplace manifest; its plugin entry uses the GitHub source `F2077/we` at ref `dist`
+- `.github/` - community files (issue/PR templates, CODEOWNERS, Dependabot), the CI workflow (build/test/vet on Linux, macOS, Windows) and the release workflow (tag `v*`: verify metadata, test, `make dist`, push `dist` branch, create GitHub Release)
+- `scripts/local-marketplace.json` - `we-local` marketplace template copied by `make install`
 - `.claude/{rules,skills}` - repository development rules and the `pr-release` skill
-- root `Makefile` - orchestration only (delegates to `cli/` and `conformance/`; owns `validate`/`clean`)
+- root `Makefile` - orchestration (delegates to `cli/` and `conformance/`; owns `validate`, `dist`, `install`, `clean`)
 
 ## Invariants
 
@@ -34,7 +38,11 @@ subproject. The plugin lives in `plugins/we/`; `cli/` is a separate Go module
   `we hook plan-exit|record-plan-approval|next-prompt|approval-guard|session-start|activity`.
   `session-start` writes the status-line marker and injects the embedded entry rule plus
   the state summary; `next-prompt` gates `/we:next`, binds the session and starts activity.
-  Every hook fails open except `next-prompt` (fail-closed, exit 2) when `bin/we(.exe)` is missing.
+  Every hook fails open except `next-prompt` (fail-closed, exit 2) when the CLI binary is
+  missing.
+- Plugin CLI resolution goes through the tracked POSIX launcher `plugins/we/bin/we`, which
+  picks `bin/we-<os>-<arch>[.exe]` (linux/darwin/windows × amd64/arm64); `make build`
+  never overwrites the launcher.
 - Naming is `we` everywhere: slash commands `/we:*`, CLI `we`, plugin root
   `plugins/we/`, state `.we/`, statusline marker directory `we/plugin-root`, wrapper
   `we-statusline.sh`, error prefix `we:`.

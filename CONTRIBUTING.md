@@ -27,6 +27,29 @@
 4. Open a PR and follow the GitHub flow in `.claude/skills/pr-release/SKILL.md`; commit
    messages use a Chinese imperative subject of at most 50 characters.
 
+## Local development
+
+- `make build` builds the host binary as `plugins/we/bin/we-<os>-<arch>` behind the tracked
+  `plugins/we/bin/we` launcher, which selects it by `uname`. Never edit the launcher for a
+  local build; `make clean` removes only `we-*` binaries.
+- Load the checkout for one session with `claude --plugin-dir ./plugins/we` after
+  `make build`.
+- `make install` packages the host build into a `we-local` marketplace under `dist/local`
+  and installs it for the current user (`SCOPE=project` or `SCOPE=local` to change the
+  scope). Rerun `make install` after code changes, and run `claude plugin uninstall we`
+  before `make clean` removes `dist/`.
+
+## Packaging and releases
+
+- `make dist` stages `dist/we-plugin/` with the plugin files, the `bin/we` launcher, and
+  CLI binaries for linux, darwin and windows on amd64 and arm64 (`PLATFORMS` overrides the
+  list). The release workflow runs the same target.
+- Pushing a `vX.Y.Z` tag triggers `.github/workflows/release.yml`: it verifies the tag
+  against `cli/internal/version/VERSION` and `plugin.json`, requires a matching CHANGELOG
+  section, runs `make test`, `make vet` and `make dist`, pushes the package as the root of
+  the generated `dist` branch, and creates the GitHub Release. The marketplace entry in
+  `.claude-plugin/marketplace.json` installs the plugin from that branch.
+
 ## Conventions
 
 - Always use `we` naming: state `.we/`, slash commands `/we:*`, error prefix `we:`,
