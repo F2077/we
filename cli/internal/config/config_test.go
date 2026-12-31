@@ -104,12 +104,13 @@ func TestReadSettingsVariants(t *testing.T) {
 func TestSettingsPlacesAndPaths(t *testing.T) {
 	root := t.TempDir()
 	main := t.TempDir()
-	env := map[string]string{"CLAUDE_CONFIG_DIR": "/tmp/cfg"}
+	cfgDir := filepath.Join(t.TempDir(), "cfg")
+	env := map[string]string{"CLAUDE_CONFIG_DIR": cfgDir}
 	svc := newSvc(&fakeGit{main: root}, env)
 	places := svc.SettingsPlaces(root)
 	if len(places) != 3 || places[0].Path != filepath.Join(root, ".claude", "settings.local.json") ||
 		places[1].Path != filepath.Join(root, ".claude", "settings.json") ||
-		places[2].Path != "/tmp/cfg/settings.json" || places[2].Scope != "user" {
+		places[2].Path != filepath.Join(cfgDir, "settings.json") || places[2].Scope != "user" {
 		t.Fatalf("places wrong: %+v", places)
 	}
 	svc = newSvc(&fakeGit{main: main}, env)
@@ -117,11 +118,13 @@ func TestSettingsPlacesAndPaths(t *testing.T) {
 	if len(places) != 5 {
 		t.Fatalf("linked worktree places = %d: %+v", len(places), places)
 	}
-	if svc.ConfigDir() != "/tmp/cfg" || svc.UserSettingsPath() != "/tmp/cfg/settings.json" {
+	if svc.ConfigDir() != cfgDir || svc.UserSettingsPath() != filepath.Join(cfgDir, "settings.json") {
 		t.Fatalf("config dir wrong: %q %q", svc.ConfigDir(), svc.UserSettingsPath())
 	}
-	wrapper, meta := StatuslineFiles("/x/.claude/settings.local.json")
-	if wrapper != "/x/.claude/we-statusline.sh" || meta != "/x/.claude/we-statusline.meta.json" {
+	settings := filepath.Join(t.TempDir(), "x", ".claude", "settings.local.json")
+	wrapper, meta := StatuslineFiles(settings)
+	if wrapper != filepath.Join(filepath.Dir(settings), "we-statusline.sh") ||
+		meta != filepath.Join(filepath.Dir(settings), "we-statusline.meta.json") {
 		t.Fatalf("statusline files wrong: %q %q", wrapper, meta)
 	}
 }

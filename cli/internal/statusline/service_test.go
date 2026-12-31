@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	shellescape "al.essio.dev/pkg/shellescape"
+
 	"github.com/F2077/we/cli/internal/config"
 	"github.com/F2077/we/cli/internal/errs"
 	"github.com/F2077/we/cli/internal/git"
@@ -91,7 +93,7 @@ func TestStateTransitions(t *testing.T) {
 	}
 	wrapper := filepath.Join(root, ".claude", "we-statusline.sh")
 	writeJSON(t, config.ProjectSettingsPath(root), map[string]any{
-		"statusLine": map[string]any{"type": "command", "command": "sh " + wrapper},
+		"statusLine": map[string]any{"type": "command", "command": "sh " + shellescape.Quote(filepath.ToSlash(wrapper))},
 	})
 	// Wrapper file missing: an installed command that runs nothing is not configured.
 	if got := svc.State(root); got != "not configured" {
@@ -121,7 +123,7 @@ func TestStateTransitions(t *testing.T) {
 		t.Fatalf("foreign only state = %q", got)
 	}
 	writeJSON(t, filepath.Join(root, ".claude", "settings.json"), map[string]any{
-		"statusLine": map[string]any{"type": "command", "command": "sh " + wrapper},
+		"statusLine": map[string]any{"type": "command", "command": "sh " + shellescape.Quote(filepath.ToSlash(wrapper))},
 	})
 	lines, data := svc.Status(root)
 	if lines[0] != "shadowed" || data["status"] != "shadowed" {

@@ -3,6 +3,7 @@ package fsx
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -63,7 +64,7 @@ func TestCopyFilePreservesContentAndMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0755 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0755 {
 		t.Fatalf("mode = %v", info.Mode().Perm())
 	}
 	if err := CopyFile(filepath.Join(root, "missing"), dst); err == nil {

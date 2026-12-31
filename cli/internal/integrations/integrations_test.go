@@ -122,7 +122,7 @@ func TestSetTasklistLinkedWorktreeRefused(t *testing.T) {
 	_, _, err := svc.SetTasklist(root, false)
 	e, ok := err.(*errs.ExitError)
 	if !ok || e.Code != errs.ExitBlocked || !strings.Contains(e.Message, "linked worktree") ||
-		!strings.Contains(e.Remedy, main) {
+		!strings.Contains(e.Remedy, filepath.ToSlash(main)) {
 		t.Fatalf("linked worktree error = %v", err)
 	}
 }

@@ -1,18 +1,21 @@
 package statusline
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
 
 func TestStatuslineWrapperParse(t *testing.T) {
-	path, ok := statuslineWrapper("sh '/tmp/a b.sh'", "/root")
-	if !ok || path != "/tmp/a b.sh" {
-		t.Fatalf("got %q ok=%v", path, ok)
+	abs := filepath.ToSlash(filepath.Join(t.TempDir(), "a b.sh"))
+	path, ok := statuslineWrapper("sh '"+abs+"'", "/root")
+	if !ok || path != abs {
+		t.Fatalf("got %q ok=%v want %q", path, ok, abs)
 	}
-	path, ok = statuslineWrapper("bash rel.sh", "/root")
-	if !ok || path != "/root/rel.sh" {
-		t.Fatalf("relative wrapper: got %q ok=%v", path, ok)
+	root := t.TempDir()
+	path, ok = statuslineWrapper("bash rel.sh", root)
+	if want := filepath.Join(root, "rel.sh"); !ok || path != want {
+		t.Fatalf("relative wrapper: got %q ok=%v want %q", path, ok, want)
 	}
 	if _, ok := statuslineWrapper("sh a b", "/root"); ok {
 		t.Fatal("three tokens must not parse as a wrapper")
