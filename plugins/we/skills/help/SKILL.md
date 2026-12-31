@@ -1,6 +1,6 @@
 ---
 name: help
-description: Explain how we works, this project's current task state when given a topic, or route an install request to the setup skill. Use when the user asks how the flow works, what a phase or review step means, where their task stands, or to set up the status line, task list or allow rules.
+description: Explain how we works, this project's current task state when asked where it stands or what to do next, or route an install request to the setup skill. Use when the user asks how the flow works, what a phase or review step means, where their task stands, or to set up the status line, task list or allow rules.
 argument-hint: "[<topic>]"
 allowed-tools: "Bash(we status), Bash(we status *), Bash(we --help), Bash(we statusline --status), Bash(we tasklist), AskUserQuestion"
 ---
@@ -14,10 +14,10 @@ Three modes, decided by what the user asked:
 | Invocation | What it answers |
 | --- | --- |
 | `/we:help` with no argument | The general manual: what we is, how a task flows, what each command is for. For a first-time reader. Read no state. |
-| `/we:help <topic>`, or "where am I" / "what's next" | This project's current state from `we status`, and the next action. |
+| `/we:help <topic>`, or "where am I" / "what's next" | The named topic from the topic table below; for `build`, "what review step is this", a stand/location question or "what's next", also this project's current state from `we status` and the next action. |
 | An install request ("install the status line and task list", in any language) | The setup skill (`/we:setup`): check, ask, install only on an explicit yes. |
 
-A bare "how does this work" or "help" is the manual. "Where am I", "what's next", "what review step is this" and a named topic (`phases`, `build`, `review`, `commands`, `setup`) are the state answer. When genuinely ambiguous, answer the manual first and offer the state answer.
+A bare "how does this work" or "help" is the manual. Reference-only topics (`phases`, `commands`, `setup`) answer from the topic table without reading state. Questions about this project's state ("where am I", "what's next", "what review step is this") and the `build` topic, which names this task's steps and cursor, also run `we status` and add the next action. When genuinely ambiguous, answer the manual first and offer the state answer.
 
 ## No argument: the manual
 
@@ -32,9 +32,9 @@ Cover briefly, in the user's language:
 
 End by naming the user's next command: `/we:do` to start a task, `/we:next` to continue a live one. Offer `/we:help <topic>` for a shorter answer.
 
-## With an argument: this project's state
+## With an argument: a topic or this project's state
 
-Run `we status` (add `--json` if you need the fields), read it before writing, then answer short:
+For a reference-only topic (`phases`, `commands`, `setup`), answer from the topic table below and read no state. For `build`, `review` when asked about the current step, or a state question ("where am I", "what's next"), run `we status` (add `--json` if you need the fields), read it before writing, then answer short:
 
 1. **Where it stands.** Name the phase and what ends it. No task: say so and point at `/we:do`. In `plan`: the agent is planning in native plan mode; you approve the plan on the native card; after approval the agent settles the review schedule with you, and then the next signal enters build. In `build`: name the step cursor, the current step's label and kind (build, fix, user review or agent review), and the reviewed snapshot (`reviewed_head`, where present). When every step is closed, the next signal opens the wrap-up (lessons, the archive choice, cleanup); when a step is open, the signal continues it (a user review and agent review have their own routes). There is no mandatory final review gate.
 2. **The next action.** Usually `/we:next` to advance, or work the current phase. Do not fix or advance anything here; help only explains.
@@ -44,7 +44,7 @@ Run `we status` (add `--json` if you need the fields), read it before writing, t
 | --- | --- |
 | `phases` | plan → build, the four step kinds (`●`, `↺`, `◇`, `◆`), no mandatory final review, and the wrap-up after every step closes |
 | `build` | the step kinds (`build`, `fix`, `user-review`, `agent-review`), stable labels, inserted `fix` steps, the uncommitted user-review pause, executing the settled review schedule, plus this task's steps and cursor |
-| `review` | choosing review dimension sets, execution paths and cadences, the inline, subagent and full-workflow paths, the critic, disposition, one confirmation pass, delta rounds for later edits, then lessons, archive and cleanup |
+| `review` | choosing review dimension sets, execution paths and cadences, the inline, subagent and full-workflow paths, the critic, disposition, one confirmation pass, delta rounds for later edits, plus this task's current review step and snapshot when asked about it |
 | `commands` | the user commands and the CLI verbs (`we --help`) |
 | `setup` | the Go CLI, the optional status line, task list and allow rules; `/we:setup` installs them |
 

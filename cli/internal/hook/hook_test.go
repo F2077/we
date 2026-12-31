@@ -3,6 +3,7 @@ package hook
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -18,8 +19,16 @@ type fakeGit struct {
 
 func (f *fakeGit) TopLevel(string) string { return f.root }
 
+type fakeMarker struct {
+	projects []string
+}
+
+func (f *fakeMarker) WritePluginMarker(project string) {
+	f.projects = append(f.projects, project)
+}
+
 func newHookSvc(root string, now *time.Time) *Service {
-	return New(&fakeGit{root: root}, func() time.Time { return *now }, func(string) string { return "" }, func() (string, error) { return root, nil })
+	return New(&fakeGit{root: root}, func() time.Time { return *now }, func(string) string { return "" }, func() (string, error) { return root, nil }, &fakeMarker{})
 }
 
 func saveState(t *testing.T, root string, st *task.State) {
@@ -227,6 +236,34 @@ func TestApprovalGuard(t *testing.T) {
 		{"Bash", "we --json approve plan", true},
 		{"Bash", `we "approve" plan`, true},
 		{"Bash", `w\e approve plan`, true},
+		{"Bash", "$(echo we) approve plan", true},
+		{"Bash", "we $approve plan", true},
+		{"Bash", "we $(echo approve) plan", true},
+		{"Bash", "we `echo approve` plan", true},
+		{"Bash", "we hook record-plan-approval", true},
+		{"Bash", "we --json hook record-plan-approval", true},
+		{"Bash", "cd repo && we hook plan-exit", true},
+		{"Bash", "env we hook plan-exit", true},
+		{"Bash", "command we hook plan-exit", true},
+		{"Bash", "$(which we) hook plan-exit", true},
+		{"Bash", "bash -c 'we hook plan-exit'", true},
+		{"Bash", "./plugins/we/bin/we hook record-plan-approval", true},
+		{"Bash", `"$bin" hook record-plan-approval`, true},
+		{"Bash", "grep x && we approve plan", true},
+		{"Bash", "echo approve", false},
+		{"Bash", `we init --title approve-flow --intent "x"`, false},
+		{"Bash", `git commit -m "fix approve gate" -- plugins/we/hooks/hooks.json`, false},
+		{"Bash", "grep -rn approve plugins/we", false},
+		{"Bash", `grep -rn "we hook" plugins/we`, false},
+		{"Bash", `git grep "we hook"`, false},
+		{"Bash", "git diff -- cli/internal/hook | grep record-plan-approval", false},
+		{"Bash", "git show HEAD:cli/internal/hook/hook.go | grep record-plan-approval", false},
+		{"Bash", `git grep "hook record-plan-approval"`, false},
+		{"Bash", `grep -rn "hook record-plan-approval" cli/internal/hook`, false},
+		{"Bash", `cat x | grep 'we approve'`, false},
+		{"Bash", `git -C . grep "we hook"`, false},
+		{"Bash", "grep x $(we approve plan)", true},
+		{"Bash", "cat <(we hook record-plan-approval)", true},
 		{"Bash", "echo hi", false},
 		{"Bash", "we status", false},
 		{"Bash", "we --version", false},
@@ -322,5 +359,112 @@ func TestRunDispatchAndInvalidPayload(t *testing.T) {
 	}
 	if out := svc.Run("unknown", "", raw); out.Stdout != nil || out.Stderr != "" || out.ExitCode != 0 {
 		t.Fatalf("unknown hook = %+v", out)
+	}
+}
+
+func TestNextPrompt(t *testing.T) {
+	root := t.TempDir()
+	now := time.Unix(1700000000, 0)
+	svc := newHookSvc(root, &now)
+	st := task.DefaultState("demo", "", "")
+	saveState(t, root, st)
+	payload := map[string]any{"cwd": root, "session_id": "s1"}
+	out := svc.NextPrompt(payload)
+	if out.ExitCode != 2 || !strings.Contains(out.Stderr, "not approved") {
+		t.Fatalf("unapproved next-prompt = %+v", out)
+	}
+	if got := loadState(t, root); got.SessionID != "" {
+		t.Fatalf("refused next-prompt bound session: %q", got.SessionID)
+	}
+	if total := task.ActivityTotal(root, st.ID, now); total != 0 {
+		t.Fatalf("refused next-prompt recorded activity: %d", total)
+	}
+
+	st = loadState(t, root)
+	st.PlanApproved = true
+	saveState(t, root, st)
+	if out := svc.NextPrompt(payload); out.ExitCode != 0 || out.Stderr != "" || out.Stdout != nil {
+		t.Fatalf("approved next-prompt = %+v", out)
+	}
+	if got := loadState(t, root); got.SessionID != "s1" {
+		t.Fatalf("next-prompt did not bind session: %q", got.SessionID)
+	}
+	now = now.Add(10 * time.Second)
+	svc.Activity("stop", payload)
+	if got := task.ActivityTotal(root, st.ID, now); got != 10 {
+		t.Fatalf("activity total = %d want 10", got)
+	}
+
+	dormant := newHookSvc(t.TempDir(), &now)
+	if out := dormant.NextPrompt(map[string]any{"session_id": "s1"}); out.ExitCode != 0 || out.Stdout != nil || out.Stderr != "" {
+		t.Fatalf("dormant next-prompt = %+v", out)
+	}
+}
+
+func TestSessionStart(t *testing.T) {
+	root := t.TempDir()
+	now := time.Unix(1700000000, 0)
+	marker := &fakeMarker{}
+	svc := New(&fakeGit{root: root}, func() time.Time { return now }, func(string) string { return "" }, func() (string, error) { return root, nil }, marker)
+
+	out := svc.SessionStart(map[string]any{"cwd": root, "session_id": "s1"})
+	if out.Stdout != nil || out.Stderr != "" || out.ExitCode != 0 {
+		t.Fatalf("dormant session-start = %+v", out)
+	}
+	wantProject := filepath.ToSlash(root)
+	if len(marker.projects) != 1 || marker.projects[0] != wantProject {
+		t.Fatalf("marker projects = %v want [%s]", marker.projects, wantProject)
+	}
+
+	saveState(t, root, task.DefaultState("demo", "", ""))
+	out = svc.SessionStart(map[string]any{"cwd": root, "session_id": "s1"})
+	text, ok := out.Stdout.(RawText)
+	if !ok {
+		t.Fatalf("live session-start stdout = %#v", out.Stdout)
+	}
+	want := entryRule + "\nState: task=demo phase=plan cursor=0 steps=0 kind=- approved=no\n"
+	if string(text) != want {
+		t.Fatalf("session-start text = %q want %q", string(text), want)
+	}
+
+	st := loadState(t, root)
+	st.SessionID = "s1"
+	saveState(t, root, st)
+	out = svc.SessionStart(map[string]any{"cwd": root, "session_id": "s2"})
+	if out.Stdout != nil {
+		t.Fatalf("other session must stay silent: %+v", out)
+	}
+	if len(marker.projects) != 3 {
+		t.Fatalf("marker writes = %v", marker.projects)
+	}
+
+	bad := t.TempDir()
+	svcBad := New(&fakeGit{root: bad}, func() time.Time { return now }, func(string) string { return "" }, func() (string, error) { return bad, nil }, &fakeMarker{})
+	if _, err := task.EnsureStateDir(bad); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(task.StatePath(bad), []byte("{bad"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	out = svcBad.SessionStart(map[string]any{"cwd": bad, "session_id": "s1"})
+	if got, ok := out.Stdout.(RawText); !ok || string(got) != entryRule {
+		t.Fatalf("broken state session-start = %#v", out.Stdout)
+	}
+
+	other := t.TempDir()
+	marker2 := &fakeMarker{}
+	svcEnv := New(&fakeGit{root: root}, func() time.Time { return now }, func(key string) string {
+		if key == "CLAUDE_PROJECT_DIR" {
+			return root
+		}
+		return ""
+	}, func() (string, error) { return other, nil }, marker2)
+	out = svcEnv.SessionStart(map[string]any{"session_id": "s1"})
+	text, ok = out.Stdout.(RawText)
+	if !ok || string(text) != want {
+		t.Fatalf("fallback session-start = %#v", out.Stdout)
+	}
+	if len(marker2.projects) != 1 || marker2.projects[0] != wantProject {
+		t.Fatalf("fallback marker projects = %v", marker2.projects)
 	}
 }

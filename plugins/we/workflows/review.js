@@ -18,7 +18,7 @@ const CORE_DIMENSIONS = ['correctness', 'boundaries', 'proof']
 const NON_CORE_DIMENSIONS = ['structure', 'docs', 'conciseness']
 const ALL_DIMENSIONS = CORE_DIMENSIONS.concat(NON_CORE_DIMENSIONS)
 
-// BEGIN DIMENSION_SETS (generated from dimension-sets.md in the review-dimensions skill; do not edit)
+// BEGIN DIMENSION_SETS (mirrors dimension-sets.md in the review-dimensions skill; edit both together)
 const DIMENSION_SETS = {
   'core': ['correctness', 'boundaries', 'proof'],
   'docs': ['docs', 'conciseness'],

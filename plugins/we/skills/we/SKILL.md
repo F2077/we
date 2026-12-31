@@ -41,6 +41,7 @@ The user's command is the signal; a UserPromptExpansion hook gates the command a
 | plan, approved | leave plan mode if still in it (ExitPlanMode; the hook allows it), then `we build start` with the agreed step kinds and follow build |
 | build, at a user review step | commit the reviewed uncommitted work with a pathspec, `we build advance`, continue |
 | build, at an agent review step | run the read-only review round per `references/review.md` (delta from `reviewed_head` when present), present the findings, disposition and fix review choice, then `we build advance` with the matching `--insert` sequence |
+| build, at a fix step | continue per the fix rule in `references/build.md`: commit and `we build advance`, or leave the work uncommitted when the next step is a user review |
 | build, all steps closed | follow `references/closing.md` (lessons, archive choice, cleanup) |
 | build, build step in progress | continue per `references/build.md` |
 

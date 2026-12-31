@@ -129,7 +129,7 @@ func (a *App) Run(argv []string) int {
 		Build:        build.New(a.Git),
 		Statusline:   sl,
 		Integrations: integrations.New(a.Git, cfg, a.Getenv),
-		Hook:         hook.New(a.Git, a.Now, a.Getenv, a.Getwd),
+		Hook:         hook.New(a.Git, a.Now, a.Getenv, a.Getwd, sl),
 		Version:      a.Version,
 		Root:         root,
 	}

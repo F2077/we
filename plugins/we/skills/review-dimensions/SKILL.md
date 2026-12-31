@@ -27,7 +27,7 @@ Execution path is one of `inline`, `subagents` or `full workflow`. Choose the de
 
 - `inline`: read the resolved references, report findings in the shared shape, and self-check each one.
 - `subagents`: the default for one to three resolved dimensions. Spawn one read-only subagent per dimension in one message; each reads this file and its reference and returns the finding JSON. The main agent verifies every finding against the code and may spawn an independent critic for blocking or thinly evidenced findings.
-- `full workflow`: call the `we:review` Workflow with `diffRange` and `baseBranch` (required), `dimensionSet`, and `skillDir` (this skill's base directory); the we flow skill's review reference defines the remaining args (`criteria`, `changedPaths`, `changedLines`, `diffText`, `simplifyAgent`). The workflow resolves the dimension set itself, enforces the finding schema and critic budget and returns the reconciliation envelope.
+- `full workflow`: call the `we:review` Workflow with `diffRange`, `baseBranch`, `dimensionSet`, and `skillDir` (this skill's base directory), all required; the we flow skill's review reference defines the remaining args (`criteria`, `changedPaths`, `changedLines`, `diffText`, `simplifyAgent`). The workflow resolves the dimension set itself, enforces the finding schema and critic budget and returns the reconciliation envelope.
 
 ## Shared discipline
 

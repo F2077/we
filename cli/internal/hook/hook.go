@@ -1,9 +1,11 @@
 package hook
 
 import (
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -11,6 +13,16 @@ import (
 	"github.com/F2077/we/cli/internal/git"
 	"github.com/F2077/we/cli/internal/task"
 )
+
+//go:embed entry-rule.md
+var entryRule string
+
+// RawText is written to stdout verbatim; any other Stdout value is JSON.
+type RawText string
+
+type MarkerWriter interface {
+	WritePluginMarker(project string)
+}
 
 const (
 	allowNote = "we: the user approved the plan on the native plan card, recorded by the CLI. " +
@@ -30,20 +42,120 @@ const (
 
 	nextRefusedNote   = "we: the plan is not approved yet; approve it on the native plan card, then run /we:next to start build"
 	stateUnreadable   = "we: task state could not be read; fix or drop the task before /we:next"
-	approvalDenyNote  = "we: approval is recorded only by the user's own approval on the native plan card; the agent never runs we approve itself."
-	approvalVerbRegex = `\bwe(?:\.exe|\.cli)?(?:\s+--\S*)*\s+approve\b`
+	approvalDenyNote  = "we: approval is recorded only by the user's own approval on the native plan card; the agent never runs we approve or the hidden hook commands itself."
+	approvalVerbRegex = `\bwe(?:\.exe|\.cli)?(?:\s+--\S*)*\s+(?:echo\s+)*approve\b`
+	approvalHookRegex = `\bwe(?:\.exe|\.cli)?(?:\s+--\S*)*\s+(?:echo\s+)*hook\b`
+	hookApprovalRegex = `\bhook(?:\s+--\S+)*\s+record-plan-approval\b`
 )
 
-var approvalPattern = regexp.MustCompile(approvalVerbRegex)
+var (
+	approvalPattern     = regexp.MustCompile(approvalVerbRegex)
+	approvalHookPattern = regexp.MustCompile(approvalHookRegex)
+	hookApprovalPattern = regexp.MustCompile(hookApprovalRegex)
+)
+
+var inspectionCommands = map[string]bool{
+	"grep": true, "egrep": true, "fgrep": true, "rg": true,
+	"sed": true, "awk": true, "cat": true, "head": true, "tail": true,
+}
+
+var inspectionGit = map[string]bool{
+	"diff": true, "show": true, "log": true, "grep": true, "blame": true,
+}
+
+var gitValueFlags = map[string]bool{
+	"-C": true, "-c": true, "--git-dir": true, "--work-tree": true,
+	"--namespace": true, "--super-prefix": true, "--config-env": true,
+}
+
+func shellSegments(command string) []string {
+	var out []string
+	start := 0
+	var quote byte
+	for i := 0; i < len(command); i++ {
+		c := command[i]
+		if quote != 0 {
+			if c == '\\' && quote == '"' && i+1 < len(command) {
+				i++
+				continue
+			}
+			if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		if c == '\'' || c == '"' {
+			quote = c
+			continue
+		}
+		if c == '\\' && i+1 < len(command) {
+			i++
+			continue
+		}
+		if c == ';' || c == '|' || c == '&' || c == '\n' {
+			out = append(out, command[start:i])
+			start = i + 1
+		}
+	}
+	return append(out, command[start:])
+}
+
+func inspectionSegment(segment string) bool {
+	fields := strings.Fields(segment)
+	if len(fields) == 0 {
+		return false
+	}
+	first := fields[0]
+	if i := strings.LastIndex(first, "/"); i >= 0 {
+		first = first[i+1:]
+	}
+	if inspectionCommands[first] {
+		return true
+	}
+	if first != "git" {
+		return false
+	}
+	for i := 1; i < len(fields); i++ {
+		field := fields[i]
+		if strings.HasPrefix(field, "-") {
+			if gitValueFlags[field] {
+				i++
+			}
+			continue
+		}
+		return inspectionGit[field]
+	}
+	return false
+}
+
+func hasSubstitution(segment string) bool {
+	return strings.Contains(segment, "$(") || strings.Contains(segment, "`") ||
+		strings.Contains(segment, "<(") || strings.Contains(segment, ">(")
+}
+
+func approvalCommand(command string) bool {
+	replacer := strings.NewReplacer(`"`, "", `'`, "", `\`, "", `$`, "", "`", "", "(", "", ")", "")
+	for _, segment := range shellSegments(command) {
+		if inspectionSegment(segment) && !hasSubstitution(segment) {
+			continue
+		}
+		stripped := replacer.Replace(segment)
+		if approvalPattern.MatchString(stripped) || approvalHookPattern.MatchString(stripped) || hookApprovalPattern.MatchString(stripped) {
+			return true
+		}
+	}
+	return false
+}
 
 type Service struct {
 	Git    git.Runner
 	Now    func() time.Time
 	Getenv func(string) string
 	Getwd  func() (string, error)
+	Marker MarkerWriter
 }
 
-func New(g git.Runner, now func() time.Time, env func(string) string, getwd func() (string, error)) *Service {
+func New(g git.Runner, now func() time.Time, env func(string) string, getwd func() (string, error), marker MarkerWriter) *Service {
 	if now == nil {
 		now = time.Now
 	}
@@ -53,7 +165,7 @@ func New(g git.Runner, now func() time.Time, env func(string) string, getwd func
 	if getwd == nil {
 		getwd = os.Getwd
 	}
-	return &Service{Git: g, Now: now, Getenv: env, Getwd: getwd}
+	return &Service{Git: g, Now: now, Getenv: env, Getwd: getwd, Marker: marker}
 }
 
 type Outcome struct {
@@ -78,38 +190,63 @@ func (s *Service) Run(name, event string, raw []byte) Outcome {
 		return s.PlanExit(data)
 	case "record-plan-approval":
 		return s.RecordPlanApproval(data)
-	case "next-gate":
-		return s.NextGate(data)
+	case "next-prompt":
+		return s.NextPrompt(data)
 	case "approval-guard":
 		return s.ApprovalGuard(data)
-	case "session-gate":
-		return s.SessionGate(data)
-	case "bind-session":
-		return s.BindSession(data)
+	case "session-start":
+		return s.SessionStart(data)
 	case "activity":
 		return s.Activity(event, data)
 	}
 	return Outcome{}
 }
 
-func (s *Service) cwdOf(data map[string]any) string {
-	if cwd, ok := data["cwd"].(string); ok && cwd != "" {
-		return cwd
+func (s *Service) cwdCandidates(data map[string]any) []string {
+	var out []string
+	seen := map[string]bool{}
+	add := func(p string) {
+		if p == "" {
+			return
+		}
+		p = filepath.ToSlash(p)
+		if seen[p] {
+			return
+		}
+		seen[p] = true
+		out = append(out, p)
 	}
-	cwd, _ := s.Getwd()
-	return cwd
+	if cwd, ok := data["cwd"].(string); ok {
+		add(cwd)
+	}
+	add(s.Getenv("CLAUDE_PROJECT_DIR"))
+	if cwd, err := s.Getwd(); err == nil {
+		add(cwd)
+	}
+	return out
+}
+
+func (s *Service) cwdOf(data map[string]any) string {
+	candidates := s.cwdCandidates(data)
+	if len(candidates) == 0 {
+		return ""
+	}
+	return candidates[0]
 }
 
 func (s *Service) liveBook(data map[string]any) (string, *task.State) {
-	root := task.FindRoot(s.cwdOf(data), s.Git)
-	if root == "" {
-		return "", nil
+	for _, dir := range s.cwdCandidates(data) {
+		root := task.FindRoot(dir, s.Git)
+		if root == "" {
+			continue
+		}
+		st, err := task.LoadState(root)
+		if err != nil {
+			return root, nil
+		}
+		return root, st
 	}
-	st, err := task.LoadState(root)
-	if err != nil {
-		return root, nil
-	}
-	return root, st
+	return "", nil
 }
 
 func (s *Service) livePlanBook(data map[string]any) (string, *task.State) {
@@ -229,6 +366,34 @@ func (s *Service) NextGate(data map[string]any) Outcome {
 	return Outcome{Stderr: nextRefusedNote, ExitCode: 2}
 }
 
+func (s *Service) NextPrompt(data map[string]any) Outcome {
+	if out := s.NextGate(data); out.ExitCode != 0 {
+		return out
+	}
+	s.BindSession(data)
+	s.Activity("start", data)
+	return Outcome{}
+}
+
+func (s *Service) SessionStart(data map[string]any) Outcome {
+	project := s.cwdOf(data)
+	if project != "" && s.Marker != nil {
+		s.Marker.WritePluginMarker(project)
+	}
+	root, st := s.liveBook(data)
+	if root == "" {
+		return Outcome{}
+	}
+	if st != nil && !sessionMatches(st, data) {
+		return Outcome{}
+	}
+	text := entryRule
+	if st != nil {
+		text += "\nState: " + st.SummaryLine() + "\n"
+	}
+	return Outcome{Stdout: RawText(text)}
+}
+
 func (s *Service) ApprovalGuard(data map[string]any) Outcome {
 	toolName, _ := data["tool_name"].(string)
 	if toolName != "Bash" && toolName != "PowerShell" {
@@ -242,8 +407,7 @@ func (s *Service) ApprovalGuard(data map[string]any) Outcome {
 	if !ok {
 		return Outcome{}
 	}
-	stripped := strings.NewReplacer(`"`, "", `'`, "", `\`, "").Replace(command)
-	if approvalPattern.MatchString(stripped) {
+	if approvalCommand(command) {
 		return Outcome{Stdout: map[string]any{"hookSpecificOutput": map[string]any{
 			"hookEventName":            "PreToolUse",
 			"permissionDecision":       "deny",

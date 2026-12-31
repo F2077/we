@@ -113,6 +113,33 @@ func (s *State) CurrentStepKind() string { return s.StepKind(s.Cursor) }
 
 func (s *State) FollowingStepKind() string { return s.StepKind(s.Cursor + 1) }
 
+func (s *State) SummaryLine() string {
+	if s == nil {
+		return "task=- phase=- status=none"
+	}
+	kind := ""
+	if s.Phase == "build" {
+		kind = s.CurrentStepKind()
+	}
+	if kind == "" {
+		kind = "-"
+	}
+	approved := "no"
+	if s.PlanApproved {
+		approved = "yes"
+	}
+	phase := s.Phase
+	if phase == "" {
+		phase = "-"
+	}
+	title := s.Title
+	if title == "" {
+		title = "-"
+	}
+	return fmt.Sprintf("task=%s phase=%s cursor=%d steps=%d kind=%s approved=%s",
+		title, phase, s.Cursor, len(s.Steps), kind, approved)
+}
+
 func (s *State) NextChildLabel(parent string) string {
 	pattern := regexp.MustCompile(`^` + regexp.QuoteMeta(parent) + `\.(\d+)$`)
 	highest := 0

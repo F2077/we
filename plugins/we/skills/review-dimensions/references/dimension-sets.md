@@ -1,6 +1,6 @@
 # Review dimension sets
 
-This table is the single source for the dimension-set-to-dimensions mapping. The `DIMENSION_SETS` block in `plugins/we/workflows/review.js` mirrors this table; edit both together in the same change. An installed plugin ships the workflow and the reference files.
+This table is the single source for the dimension-set-to-dimensions mapping. The `DIMENSION_SETS` block in the plugin's `workflows/review.js` mirrors this table; edit both together in the same change. An installed plugin ships the workflow and the reference files.
 
 A dimension set is the only review scope a plan or the user names for an agent review. It bundles dimensions and never sets the execution path. Each agent review uses one dimension set; do not compose dimensions separately.
 

@@ -16,33 +16,6 @@ var kindLabels = map[string]string{
 	"agent-review": "agent review",
 }
 
-func statusSummary(st *task.State) string {
-	if st == nil {
-		return "task=- phase=- status=none"
-	}
-	kind := ""
-	if st.Phase == "build" {
-		kind = st.CurrentStepKind()
-	}
-	if kind == "" {
-		kind = "-"
-	}
-	approved := "no"
-	if st.PlanApproved {
-		approved = "yes"
-	}
-	phase := st.Phase
-	if phase == "" {
-		phase = "-"
-	}
-	title := st.Title
-	if title == "" {
-		title = "-"
-	}
-	return fmt.Sprintf("task=%s phase=%s cursor=%d steps=%d kind=%s approved=%s",
-		title, phase, st.Cursor, len(st.Steps), kind, approved)
-}
-
 func newStatusCommand(ctx *Context) *cobra.Command {
 	var summary bool
 	cmd := &cobra.Command{
@@ -64,7 +37,7 @@ func newStatusCommand(ctx *Context) *cobra.Command {
 				payload = st
 			}
 			if summary {
-				ctx.Out.Say(statusSummary(st))
+				ctx.Out.Say(st.SummaryLine())
 			} else if st == nil {
 				ctx.Out.Say("we: no task")
 			} else {

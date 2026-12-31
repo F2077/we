@@ -25,8 +25,12 @@ subproject. The plugin lives in `plugins/we/`; `cli/` is a separate Go module
 - The Go CLI is the only writer of `.we/task.json` (`schema: 1`). State files and the
   archive bundle (`.we/archives/*.zip`) are JSON/zip under `.we/`; settings live in
   `.claude/we.local.md` with `WE_*` environment variables.
-- Hooks are shell scripts that forward the hook JSON payload to hidden Go CLI commands:
-  `we hook plan-exit|record-plan-approval|next-gate|approval-guard|session-gate|bind-session|activity`.
+- Hooks are one shell bootstrap shim (`plugins/we/hooks/dispatch.sh`, invoked from
+  `hooks.json`) forwarding the hook JSON payload to hidden Go CLI commands:
+  `we hook plan-exit|record-plan-approval|next-prompt|approval-guard|session-start|activity`.
+  `session-start` writes the status-line marker and injects the embedded entry rule plus
+  the state summary; `next-prompt` gates `/we:next`, binds the session and starts activity.
+  Every hook fails open except `next-prompt` (fail-closed, exit 2) when `bin/we(.exe)` is missing.
 - Naming is `we` everywhere: slash commands `/we:*`, CLI `we`, plugin root
   `plugins/we/`, state `.we/`, statusline marker directory `we/plugin-root`, wrapper
   `we-statusline.sh`, error prefix `we:`.

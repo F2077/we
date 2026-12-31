@@ -7,16 +7,16 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/F2077/we/cli/internal/errs"
+	"github.com/F2077/we/cli/internal/hook"
 	"github.com/F2077/we/cli/internal/render"
 )
 
 var hookNames = []string{
 	"plan-exit",
 	"record-plan-approval",
-	"next-gate",
+	"next-prompt",
 	"approval-guard",
-	"session-gate",
-	"bind-session",
+	"session-start",
 	"activity",
 }
 
@@ -44,8 +44,12 @@ func newHookCommand(ctx *Context) *cobra.Command {
 					event = args[0]
 				}
 				out := ctx.Hook.Run(name, event, raw)
-				if out.Stdout != nil {
-					render.WriteJSON(cmd.OutOrStdout(), out.Stdout)
+				switch v := out.Stdout.(type) {
+				case hook.RawText:
+					fmt.Fprint(cmd.OutOrStdout(), string(v))
+				case nil:
+				default:
+					render.WriteJSON(cmd.OutOrStdout(), v)
 				}
 				if out.Stderr != "" {
 					fmt.Fprintln(cmd.ErrOrStderr(), out.Stderr)
