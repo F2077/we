@@ -1,0 +1,17 @@
+{
+  "name": "we",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": {
+    "name": "F2077"
+  },
+  "repository": "https://github.com/F2077/we.git",
+  "description": "Plan and build workflow for Claude Code.",
+  "keywords": [
+    "plan",
+    "build",
+    "review",
+    "workflow",
+    "ai-native"
+  ]
+}
