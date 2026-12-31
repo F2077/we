@@ -56,7 +56,7 @@ func Verify(root string) error {
 		rel = filepath.ToSlash(rel)
 		if entry.IsDir() {
 			switch rel {
-			case ".git", ".remember", ".we", "plugins/we/bin":
+			case ".git", ".remember", ".we", "dist":
 				return filepath.SkipDir
 			}
 			return nil

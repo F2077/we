@@ -13,17 +13,18 @@
 
 ## 安装
 
-需要启用插件的 Claude Code、Go 1.23+、`make` 与 git。
+需要启用插件的 Claude Code。
 
-```sh
-git clone https://github.com/F2077/we.git
-cd we
-make build
-claude plugin marketplace add .
-claude plugin install we@we
+```text
+/plugin marketplace add F2077/we
+/plugin install we@we
 ```
 
-或仅在当前会话加载：`claude --plugin-dir ./plugins/we`。插件运行 `plugins/we/bin/we`，拉取更新后重新执行 `make build`。
+等价的 CLI 命令为 `claude plugin marketplace add F2077/we` 与
+`claude plugin install we@we`。marketplace 获取已发布的插件，内含 Linux、macOS 与 Windows
+的 x86_64 和 ARM64 二进制。
+
+从克隆仓库进行本地开发见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 
 ## 快速开始
 

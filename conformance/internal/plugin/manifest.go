@@ -11,12 +11,46 @@ import (
 	"github.com/F2077/we/conformance/internal/repo"
 )
 
+const (
+	marketplaceRepo = "F2077/we"
+	marketplaceRef  = "dist"
+)
+
+type Source struct {
+	Source string `json:"source"`
+	Repo   string `json:"repo"`
+	Ref    string `json:"ref"`
+	Path   string `json:"path"`
+}
+
+func (s *Source) UnmarshalJSON(data []byte) error {
+	var raw string
+	if err := json.Unmarshal(data, &raw); err == nil {
+		*s = Source{Path: raw}
+		return nil
+	}
+	type alias Source
+	var object alias
+	if err := json.Unmarshal(data, &object); err != nil {
+		return err
+	}
+	*s = Source(object)
+	return nil
+}
+
 type Manifest struct {
 	Name        string   `json:"name"`
 	Version     string   `json:"version"`
 	Description string   `json:"description"`
-	Source      string   `json:"source"`
+	Source      Source   `json:"source"`
 	Keywords    []string `json:"keywords"`
+}
+
+func (s Source) String() string {
+	if s.Source == "" {
+		return s.Path
+	}
+	return s.Source + " " + s.Repo + " " + s.Ref
 }
 
 func VerifyManifest(root string) error {
@@ -55,8 +89,9 @@ func VerifyManifest(root string) error {
 	if len(entries) != 1 {
 		problems = append(problems, fmt.Errorf("marketplace has %d entries for %q", len(entries), plugin.Name))
 	} else {
-		if entries[0].Source != "./plugins/we" {
-			problems = append(problems, fmt.Errorf("marketplace source = %q, want ./plugins/we", entries[0].Source))
+		want := Source{Source: "github", Repo: marketplaceRepo, Ref: marketplaceRef}
+		if entries[0].Source != want {
+			problems = append(problems, fmt.Errorf("marketplace source = %q, want github %s ref %s", entries[0].Source.String(), marketplaceRepo, marketplaceRef))
 		}
 		if entries[0].Description != plugin.Description {
 			problems = append(problems, errors.New("marketplace description differs from plugin.json"))

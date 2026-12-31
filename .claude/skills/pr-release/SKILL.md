@@ -93,7 +93,8 @@ git tag -a vX.Y.Z -m "<one-line summary>" HEAD
 git push origin vX.Y.Z
 ```
 
-Pushing the tag triggers the GitHub Actions release workflow, which creates the GitHub Release. Find and watch the run for that tag:
+Pushing the tag triggers the GitHub Actions release workflow, which builds and pushes the
+`dist` branch and creates the GitHub Release. Find and watch the run for that tag:
 
 ```sh
 gh run list --ref vX.Y.Z

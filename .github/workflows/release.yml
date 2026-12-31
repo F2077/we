@@ -1,0 +1,79 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
+      - name: Verify release metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          case "$tag" in
+            v*) ;;
+            *)
+              echo "we: tag $tag is not v-prefixed" >&2
+              exit 1
+              ;;
+          esac
+          version="${tag#v}"
+          file_version="$(tr -d '[:space:]' < cli/internal/version/VERSION)"
+          plugin_version="$(jq -r '.version' plugins/we/.claude-plugin/plugin.json)"
+          if [ "$version" != "$file_version" ]; then
+            echo "we: tag $tag does not match cli/internal/version/VERSION $file_version" >&2
+            exit 1
+          fi
+          if [ "$version" != "$plugin_version" ]; then
+            echo "we: tag $tag does not match plugin.json version $plugin_version" >&2
+            exit 1
+          fi
+          notes="$(awk -v heading="## [$version]" '
+            index($0, heading) == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md)"
+          if [ -z "$(printf '%s' "$notes" | tr -d '[:space:]')" ]; then
+            echo "we: CHANGELOG.md has no non-empty section for $version" >&2
+            exit 1
+          fi
+          printf '%s\n' "$notes" > "$RUNNER_TEMP/release-notes.md"
+      - name: Test
+        run: make test
+      - name: Vet
+        run: make vet
+      - name: Build distribution
+        run: make dist
+      - name: Push dist branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          package="$(mktemp -d)"
+          cp -R dist/we-plugin/. "$package/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan dist
+          git rm -rf --cached --quiet .
+          git clean -fdx --quiet
+          cp -R "$package/." .
+          rm -rf "$package" dist
+          git add -A
+          git commit -m "Release ${GITHUB_REF_NAME}"
+          git push --force origin HEAD:refs/heads/dist
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/release-notes.md" --verify-tag

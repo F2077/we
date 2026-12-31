@@ -43,8 +43,9 @@ const (
 	nextRefusedNote   = "we: the plan is not approved yet; approve it on the native plan card, then run /we:next to start build"
 	stateUnreadable   = "we: task state could not be read; fix or drop the task before /we:next"
 	approvalDenyNote  = "we: approval is recorded only by the user's own approval on the native plan card; the agent never runs we approve or the hidden hook commands itself."
-	approvalVerbRegex = `\bwe(?:\.exe|\.cli)?(?:\s+--\S*)*\s+(?:echo\s+)*approve\b`
-	approvalHookRegex = `\bwe(?:\.exe|\.cli)?(?:\s+--\S*)*\s+(?:echo\s+)*hook\b`
+	binaryNamePattern = `we(?:\.exe|\.cli|-[a-z0-9]+-[a-z0-9]+(?:\.exe)?)?`
+	approvalVerbRegex = `\b` + binaryNamePattern + `(?:\s+--\S*)*\s+(?:echo\s+)*approve\b`
+	approvalHookRegex = `\b` + binaryNamePattern + `(?:\s+--\S*)*\s+(?:echo\s+)*hook\b`
 	hookApprovalRegex = `\bhook(?:\s+--\S+)*\s+record-plan-approval\b`
 )
 

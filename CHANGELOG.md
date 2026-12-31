@@ -6,6 +6,27 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
+### Added
+
+- Tag-triggered release workflow (`.github/workflows/release.yml`): verifies the tag
+  against `cli/internal/version/VERSION` and `plugin.json`, runs the tests, cross-compiles
+  the CLI for linux, darwin and windows on amd64 and arm64, pushes the plugin package with
+  the `bin/we` launcher to the `dist` branch, and creates the GitHub Release from the
+  matching CHANGELOG section.
+- `make dist` packages the plugin with the tracked `bin/we` launcher and the six platform
+  binaries; `make install` stages a local `we-local` marketplace and installs the host
+  build for trial use.
+
+### Changed
+
+- `.claude-plugin/marketplace.json` points the plugin at the `dist` branch through the
+  GitHub plugin source, and the README install section uses the standard marketplace
+  commands.
+- `make build` writes the host binary as `plugins/we/bin/we-<os>-<arch>` behind the tracked
+  launcher instead of overwriting `plugins/we/bin/we`.
+
 ## [0.1.0] - 2026-12-31
 
 ### Added

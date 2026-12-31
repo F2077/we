@@ -54,10 +54,11 @@ func runHook(t *testing.T, r *harness.Runner, dir, config string, extra map[stri
 }
 
 func pluginBinaryName() string {
+	name := "we-" + runtime.GOOS + "-" + runtime.GOARCH
 	if runtime.GOOS == "windows" {
-		return "we.exe"
+		name += ".exe"
 	}
-	return "we"
+	return name
 }
 
 func versionString(t *testing.T) string {
