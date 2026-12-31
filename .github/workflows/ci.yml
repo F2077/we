@@ -25,7 +25,7 @@ jobs:
           cache-dependency-path: cli/go.sum
       - name: Build
         shell: bash
-        run: cd cli && go build -o "../plugins/we/bin/we$(go env GOEXE)" ./cmd/we
+        run: cd cli && go build -o "../plugins/we/bin/we-$(go env GOOS)-$(go env GOARCH)$(go env GOEXE)" ./cmd/we
       - name: Test CLI
         shell: bash
         run: cd cli && go test ./...

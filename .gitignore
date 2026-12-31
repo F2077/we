@@ -1,5 +1,7 @@
 .remember/
-bin/
+/cli/bin/
+plugins/we/bin/we-*
+/dist/
 *.test
 coverage.out
 .idea/

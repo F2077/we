@@ -11,8 +11,9 @@ import (
 	"github.com/F2077/we/conformance/internal/repo"
 )
 
-// smokePlugin builds a temporary plugin layout with the built CLI binary and the
-// real dispatch shim, so hook tests exercise the binary resolution path.
+// smokePlugin builds a temporary plugin layout with the tracked launcher, the built
+// CLI binary beside it, and the real dispatch shim, so hook tests exercise the
+// launcher-to-binary resolution path.
 func smokePlugin(t *testing.T) *harness.Runner {
 	t.Helper()
 	requireBash(t)
@@ -20,8 +21,18 @@ func smokePlugin(t *testing.T) *harness.Runner {
 		t.Skip("smoke test skipped in short mode")
 	}
 	pluginDir := filepath.Join(t.TempDir(), "plugin")
-	bin := filepath.Join(pluginDir, "bin", pluginBinaryName())
-	if err := harness.CopyFile(runner.CLI, bin); err != nil {
+	binDir := filepath.Join(pluginDir, "bin")
+	if err := os.MkdirAll(binDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	launcher, err := repo.Read(root, "plugins/we/bin/we")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(binDir, "we"), launcher, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := harness.CopyFile(runner.CLI, filepath.Join(binDir, pluginBinaryName())); err != nil {
 		t.Fatal(err)
 	}
 	script, err := repo.Read(root, "plugins/we/hooks/dispatch.sh")
