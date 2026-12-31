@@ -1,0 +1,21 @@
+{
+  "name": "we",
+  "owner": {
+    "name": "F2077"
+  },
+  "description": "Marketplace for the we plugin.",
+  "plugins": [
+    {
+      "name": "we",
+      "source": "./plugins/we",
+      "description": "Plan and build workflow for Claude Code.",
+      "keywords": [
+        "plan",
+        "build",
+        "review",
+        "workflow",
+        "ai-native"
+      ]
+    }
+  ]
+}
