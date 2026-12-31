@@ -22,7 +22,7 @@ subproject. The plugin lives in `plugins/we/`; `cli/` is a separate Go module
 - `cli/` - self-contained Go CLI module (`cli/Makefile`, `cmd/we`, `internal/{app,cli,hook,task,build,review,statusline,integrations,config,git,render,errs,fsx,jsonx,version}`); its tests never read files outside `cli/`
 - `conformance/` - conformance test tool for the plugin (separate Go module `github.com/F2077/we/conformance`, standard library only, `conformance/Makefile`; `internal/{repo,harness,plugin,review,docs,language}` with their own unit tests and benchmarks): language policy, manifests, skills, CLI/plugin prose, review workflow, exit codes, changelog, hook shim, smoke
 - `plugins/we/` - plugin components: `.claude-plugin/plugin.json`, `commands/`, `hooks/`, `skills/`, `workflows/review.js`, `bin/we` (tracked launcher; `bin/we-*` binaries are ignored)
-- `.claude-plugin/marketplace.json` - marketplace manifest; its plugin entry uses the GitHub source `F2077/we` at ref `dist`
+- `.claude-plugin/marketplace.json` - marketplace manifest; its plugin entry uses the HTTPS git URL source `https://github.com/F2077/we.git` at ref `dist`
 - `.github/` - community files (issue/PR templates, CODEOWNERS, Dependabot), the CI workflow (build/test/vet on Linux, macOS, Windows) and the release workflow (tag `v*`: verify metadata, test, `make dist`, push `dist` branch, create GitHub Release)
 - `scripts/local-marketplace.json` - `we-local` marketplace template copied by `make install`
 - `.claude/{rules,skills}` - repository development rules and the `pr-release` skill

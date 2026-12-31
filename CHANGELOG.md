@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-31
+
+### Fixed
+
+- `.claude-plugin/marketplace.json` uses an explicit HTTPS git URL source
+  (`https://github.com/F2077/we.git`, ref `dist`) instead of the `github` source, which
+  prefers SSH and fails plugin installation when github.com has no trusted host key.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added

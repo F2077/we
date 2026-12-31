@@ -8,8 +8,8 @@
     {
       "name": "we",
       "source": {
-        "source": "github",
-        "repo": "F2077/we",
+        "source": "url",
+        "url": "https://github.com/F2077/we.git",
         "ref": "dist"
       },
       "description": "Plan-and-build workflow for Claude Code built on native plan mode, plan cards and task lists, with you and your agent as partners.",

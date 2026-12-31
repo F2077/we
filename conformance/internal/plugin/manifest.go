@@ -12,13 +12,14 @@ import (
 )
 
 const (
-	marketplaceRepo = "F2077/we"
-	marketplaceRef  = "dist"
+	marketplaceURL = "https://github.com/F2077/we.git"
+	marketplaceRef = "dist"
 )
 
 type Source struct {
 	Source string `json:"source"`
 	Repo   string `json:"repo"`
+	URL    string `json:"url"`
 	Ref    string `json:"ref"`
 	Path   string `json:"path"`
 }
@@ -50,7 +51,13 @@ func (s Source) String() string {
 	if s.Source == "" {
 		return s.Path
 	}
-	return s.Source + " " + s.Repo + " " + s.Ref
+	parts := []string{s.Source}
+	for _, field := range []string{s.Repo, s.URL, s.Ref} {
+		if field != "" {
+			parts = append(parts, field)
+		}
+	}
+	return strings.Join(parts, " ")
 }
 
 func VerifyManifest(root string) error {
@@ -89,9 +96,9 @@ func VerifyManifest(root string) error {
 	if len(entries) != 1 {
 		problems = append(problems, fmt.Errorf("marketplace has %d entries for %q", len(entries), plugin.Name))
 	} else {
-		want := Source{Source: "github", Repo: marketplaceRepo, Ref: marketplaceRef}
+		want := Source{Source: "url", URL: marketplaceURL, Ref: marketplaceRef}
 		if entries[0].Source != want {
-			problems = append(problems, fmt.Errorf("marketplace source = %q, want github %s ref %s", entries[0].Source.String(), marketplaceRepo, marketplaceRef))
+			problems = append(problems, fmt.Errorf("marketplace source = %q, want url %s ref %s", entries[0].Source.String(), marketplaceURL, marketplaceRef))
 		}
 		if entries[0].Description != plugin.Description {
 			problems = append(problems, errors.New("marketplace description differs from plugin.json"))
